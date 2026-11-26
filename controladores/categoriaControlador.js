@@ -1,5 +1,8 @@
 const Categoria = require("../modelos/categoriaModelo");
 
+const escaparRegex = (texto = "") =>
+  String(texto).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 exports.crearCategoria = async (req, res) => {
   try {
     const { nombre, descripcion = "", icono = "tag" } = req.body || {};
@@ -8,7 +11,10 @@ exports.crearCategoria = async (req, res) => {
       return res.status(400).json({ mensaje: "El nombre de la categoría es obligatorio" });
     }
 
-    const categoriaExistente = await Categoria.findOne({ nombre: new RegExp(`^${nombre.trim()}$`, "i") });
+    const nombreLimpio = String(nombre).trim();
+    const categoriaExistente = await Categoria.findOne({
+      nombre: new RegExp(`^${escaparRegex(nombreLimpio)}$`, "i"),
+    });
     if (categoriaExistente) {
       return res.status(409).json({ mensaje: "La categoría ya existe" });
     }
@@ -51,7 +57,7 @@ exports.actualizarCategoria = async (req, res) => {
       const nombreTrim = String(nombre).trim();
       const categoriaExistente = await Categoria.findOne({
         _id: { $ne: categoria._id },
-        nombre: new RegExp(`^${nombreTrim}$`, "i"),
+        nombre: new RegExp(`^${escaparRegex(nombreTrim)}$`, "i"),
       });
 
       if (categoriaExistente) {

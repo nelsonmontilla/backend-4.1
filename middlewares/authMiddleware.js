@@ -10,26 +10,44 @@ exports.proteger = async (req, res, next) => {
   ) {
     try {
       token = req.headers.authorization.split(" ")[1];
-      console.log("Token recibido:", token); // Debug
 
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       req.usuario = await Usuario.findById(decoded.id).select("-contraseña");
 
-      console.log("Usuario decodificado:", req.usuario); // Debug
-      next();
+      if (!req.usuario) {
+        return res
+          .status(401)
+          .json({ mensaje: "No autorizado, usuario no encontrado" });
+      }
+
+      return next();
     } catch (error) {
-      console.error("Error con el token", error);
-      res.status(401).json({ mensaje: "No autorizado, token fallido" });
+      console.error("Error con el token:", error.message);
+      return res.status(401).json({ mensaje: "No autorizado, token fallido" });
     }
   } else {
-    res.status(401).json({ mensaje: "No autorizado, no se encontró token" });
+    return res
+      .status(401)
+      .json({ mensaje: "No autorizado, no se encontró token" });
   }
 };
 
 exports.soloAdmin = (req, res, next) => {
   if (req.usuario && req.usuario.rol === "admin") {
-    next();
-  } else {
-    res.status(403).json({ mensaje: "Acceso denegado: solo admins" });
+    return next();
   }
+  return res.status(403).json({ mensaje: "Acceso denegado: solo admins" });
+};
+
+exports.propietarioOAdmin = (req, res, next) => {
+  if (
+    req.usuario &&
+    (req.usuario.rol === "admin" ||
+      String(req.usuario._id) === String(req.params.id))
+  ) {
+    return next();
+  }
+  return res.status(403).json({
+    mensaje: "Acceso denegado: solo el propietario o un administrador",
+  });
 };

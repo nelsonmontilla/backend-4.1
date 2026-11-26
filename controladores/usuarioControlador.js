@@ -58,9 +58,36 @@ exports.actualizarPerfilUsuario = async (req, res) => {
     }
 
     await usuario.save();
-    res.json({ mensaje: "Perfil actualizado correctamente", usuario });
+    const usuarioSeguro = usuario.toObject();
+    delete usuarioSeguro.contraseña;
+
+    res.json({
+      mensaje: "Perfil actualizado correctamente",
+      usuario: usuarioSeguro,
+    });
   } catch (error) {
     console.error("Error al actualizar el perfil", error);
     res.status(500).json({ mensaje: "Error al actualizar el perfil" });
+  }
+};
+
+// Eliminar un usuario (solo para admins)
+exports.eliminarUsuario = async (req, res) => {
+  try {
+    if (String(req.usuario._id) === String(req.params.id)) {
+      return res
+        .status(400)
+        .json({ mensaje: "No puedes eliminar tu propia cuenta" });
+    }
+
+    const usuario = await Usuario.findByIdAndDelete(req.params.id);
+    if (!usuario) {
+      return res.status(404).json({ mensaje: "Usuario no encontrado" });
+    }
+
+    res.json({ mensaje: "Usuario eliminado correctamente" });
+  } catch (error) {
+    console.error("Error al eliminar usuario", error);
+    res.status(500).json({ mensaje: "Error al eliminar el usuario" });
   }
 };

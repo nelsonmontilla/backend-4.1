@@ -17,7 +17,11 @@ router.post(
     check("nombreUsuario", "El nombre de usuario es requerido").not().isEmpty(),
     check("nombreCompleto", "El nombre completo es requerido").not().isEmpty(),
     check("email", "Por favor ingresa un email válido").isEmail(),
-    check("contraseña", "Una contraseña es requerida"),
+    check("contraseña")
+      .notEmpty()
+      .withMessage("Una contraseña es requerida")
+      .isLength({ min: 6 })
+      .withMessage("La contraseña debe tener al menos 6 caracteres"),
   ],
   registrarUsuario
 );

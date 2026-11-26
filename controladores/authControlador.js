@@ -15,9 +15,10 @@ const generarToken = (usuarioId) => {
 exports.registrarUsuario = async (req, res) => {
   const errores = validationResult(req);
   if (!errores.isEmpty()) {
+    const listaErrores = errores.array();
     return res.status(400).json({
-      mensaje: "Hay errores en los datos proporcionados",
-      errores: errores.array(),
+      mensaje: listaErrores[0]?.msg || "Hay errores en los datos proporcionados",
+      errores: listaErrores,
     });
   }
 
@@ -58,7 +59,19 @@ exports.registrarUsuario = async (req, res) => {
 
 // Login de usuarios
 exports.loginUsuario = async (req, res) => {
-  const { email, contraseña } = req.body;
+  const errores = validationResult(req);
+  if (!errores.isEmpty()) {
+    const listaErrores = errores.array();
+    return res.status(400).json({
+      mensaje: listaErrores[0]?.msg || "Datos de inicio de sesión inválidos",
+      errores: listaErrores,
+    });
+  }
+
+  const { email, contraseña } = req.body || {};
+  if (typeof email !== "string" || typeof contraseña !== "string") {
+    return res.status(400).json({ mensaje: "Credenciales inválidas" });
+  }
 
   try {
     const usuario = await Usuario.findOne({ email });

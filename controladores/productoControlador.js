@@ -1,12 +1,22 @@
 // controladores/productoControlador.js
 const Producto = require("../modelos/productoModelo");
 
+const escaparRegex = (texto = "") =>
+  String(texto).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 // Crear un producto
 exports.crearProducto = async (req, res) => {
   try {
+    const { nombre, categoria, descripcion, precio, cantidad, imagen } =
+      req.body;
     const datosProducto = {
-      ...req.body,
-      vendedor: req.usuario?._id || req.body.vendedor,
+      nombre,
+      categoria,
+      descripcion,
+      precio,
+      cantidad,
+      imagen,
+      vendedor: req.usuario._id,
     };
 
     const nuevoProducto = new Producto(datosProducto);
@@ -46,10 +56,20 @@ exports.actualizarProducto = async (req, res) => {
         .json({ message: "No tienes permiso para editar este producto" });
     }
 
+    const { nombre, categoria, descripcion, precio, cantidad, imagen } =
+      req.body;
+    const camposPermitidos = {};
+    if (nombre !== undefined) camposPermitidos.nombre = nombre;
+    if (categoria !== undefined) camposPermitidos.categoria = categoria;
+    if (descripcion !== undefined) camposPermitidos.descripcion = descripcion;
+    if (precio !== undefined) camposPermitidos.precio = precio;
+    if (cantidad !== undefined) camposPermitidos.cantidad = cantidad;
+    if (imagen !== undefined) camposPermitidos.imagen = imagen;
+
     const productoActualizado = await Producto.findByIdAndUpdate(
       req.params.id,
-      req.body,
-      { new: true }
+      camposPermitidos,
+      { new: true, runValidators: true }
     );
 
     res.status(200).json(productoActualizado);
@@ -86,13 +106,13 @@ exports.eliminarProducto = async (req, res) => {
 
 // Obtener productos con paginación, búsqueda y filtro por categoría
 exports.obtenerProductos = async (req, res) => {
-  const page = parseInt(req.query.page) || 1; // Página actual, por defecto es la página 1
-  const limit = parseInt(req.query.limit) || 6; // Límite de productos por página, por defecto 6
-  const query = req.query.query || ""; // Parámetro de búsqueda, por defecto vacío
-  const categoria = req.query.categoria || ""; // Parámetro de filtro por categoría
+  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 6, 1), 100);
+  const queryRaw = String(req.query.query || "").slice(0, 100);
+  const categoria = String(req.query.categoria || "").trim();
 
   try {
-    const regex = new RegExp(query, "i"); // Expresión regular para la búsqueda (insensible a mayúsculas)
+    const regex = new RegExp(escaparRegex(queryRaw), "i");
 
     // Filtro por categoría si se especifica
     const filtro = categoria

@@ -1,6 +1,6 @@
 // controladores/favoritosControlador.js
+const mongoose = require("mongoose");
 const Favoritos = require("../modelos/favoritosModelo");
-const Producto = require("../modelos/productoModelo");
 
 exports.obtenerFavoritos = async (req, res) => {
   try {
@@ -10,19 +10,24 @@ exports.obtenerFavoritos = async (req, res) => {
     }
     res.json(favoritos.productos);
   } catch (error) {
-    res.status(500).json({ mensaje: "Error al obtener los favoritos", error });
+    console.error("Error al obtener los favoritos:", error.message);
+    res.status(500).json({ mensaje: "Error al obtener los favoritos" });
   }
 };
 
 exports.agregarFavorito = async (req, res) => {
   try {
     const productoId = req.params.productoId;
+    if (!mongoose.Types.ObjectId.isValid(productoId)) {
+      return res.status(400).json({ mensaje: "ID de producto inválido" });
+    }
+
     let favoritos = await Favoritos.findOne({ usuario: req.usuario._id });
 
     if (!favoritos) {
       favoritos = new Favoritos({ usuario: req.usuario._id, productos: [productoId] });
     } else {
-      if (favoritos.productos.includes(productoId)) {
+      if (favoritos.productos.some((id) => id.toString() === productoId)) {
         return res.status(400).json({ mensaje: "El producto ya está en favoritos" });
       }
       favoritos.productos.push(productoId);
@@ -31,13 +36,18 @@ exports.agregarFavorito = async (req, res) => {
     await favoritos.save();
     res.status(201).json({ mensaje: "Producto agregado a favoritos" });
   } catch (error) {
-    res.status(500).json({ mensaje: "Error al agregar a favoritos", error });
+    console.error("Error al agregar a favoritos:", error.message);
+    res.status(500).json({ mensaje: "Error al agregar a favoritos" });
   }
 };
 
 exports.eliminarFavorito = async (req, res) => {
   try {
     const productoId = req.params.productoId;
+    if (!mongoose.Types.ObjectId.isValid(productoId)) {
+      return res.status(400).json({ mensaje: "ID de producto inválido" });
+    }
+
     const favoritos = await Favoritos.findOne({ usuario: req.usuario._id });
 
     if (!favoritos) {
@@ -49,6 +59,7 @@ exports.eliminarFavorito = async (req, res) => {
 
     res.status(200).json({ mensaje: "Producto eliminado de favoritos" });
   } catch (error) {
-    res.status(500).json({ mensaje: "Error al eliminar de favoritos", error });
+    console.error("Error al eliminar de favoritos:", error.message);
+    res.status(500).json({ mensaje: "Error al eliminar de favoritos" });
   }
 };
